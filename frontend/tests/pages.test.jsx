@@ -42,7 +42,7 @@ describe("pages", () => {
     fakeServer({ "POST /api/login": { user: USER, csrf: "t" } });
     const onLogin = vi.fn();
     show(<AuthForm onLogin={onLogin} />);
-    await userEvent.type(screen.getByLabelText("Username"), "asha");
+    await userEvent.type(screen.getByLabelText("Username or email"), "asha");
     await userEvent.type(screen.getByLabelText("Password"), "password123");
     await userEvent.click(screen.getByRole("button", { name: "Log in" }));
     expect(onLogin).toHaveBeenCalledWith(USER);
@@ -112,6 +112,16 @@ describe("pages", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remembered" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Moved to box 3");
     expect(calls.find((call) => call.key === "POST /api/review/1").body).toEqual({ result: "remembered" });
+  });
+
+  it("shows the last review card at once on the next visit", async () => {
+    fakeServer({ "GET /api/review": { bug: BUG, due_count: 1, upcoming: null } });
+    const first = show(<Review />);
+    await screen.findByText("KeyError: 'id'");
+    first.unmount();
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {}))); // the server never answers
+    show(<Review />);
+    expect(screen.getByText("KeyError: 'id'")).toBeInTheDocument();
   });
 
   it("offers one button for each account setting", async () => {

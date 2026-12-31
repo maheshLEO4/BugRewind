@@ -71,11 +71,13 @@ def register(data: RegisterForm, request: Request, db: Session = Depends(get_db)
 
 @router.post("/login", dependencies=[Depends(verify_csrf)])
 def login(data: LoginForm, request: Request, db: Session = Depends(get_db)):
-    username = data.username.strip().lower()
-    key = limit_attempts(request, db, username, per_account=5, per_ip=30)
-    user = db.scalar(select(User).where(User.username == username))
+    name = data.username.strip().lower()
+    # Usernames cannot contain "@", so one box can take either without confusion.
+    user = db.scalar(select(User).where(User.email == name if "@" in name else User.username == name))
+    # Count by account, so switching between username and email gives no extra tries.
+    key = limit_attempts(request, db, user.username if user else name, per_account=5, per_ip=30)
     if not check_password(data.password, user.password_hash if user else None):
-        raise HTTPException(401, "Wrong username or password.")
+        raise HTTPException(401, "Wrong username, email or password.")
     clear_attempts(db, key)
     create_session(request, user, db)
     return session_info(request, user)

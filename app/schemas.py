@@ -39,7 +39,7 @@ class ProfileForm(BaseModel):
 
 
 class LoginForm(BaseModel):
-    username: str = Field(max_length=32)
+    username: str = Field(max_length=254)  # a username or an email
     password: str = Field(max_length=200)
 
 

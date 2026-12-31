@@ -35,8 +35,8 @@ export default function AuthForm({ register = false, onLogin }) {
       {error && <p className="alert" role="alert">{error}</p>}
       <form onSubmit={submit}>
         <label>
-          Username
-          <input {...bind("username")} autoComplete="username" maxLength={32} />
+          {register ? "Username" : "Username or email"}
+          <input {...bind("username")} autoComplete="username" maxLength={register ? 32 : 254} />
         </label>
         {register && (
           <label>

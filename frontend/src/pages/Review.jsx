@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, formatDate } from "../api.js";
+import { api, formatDate, peek } from "../api.js";
 import BoxMeter from "../components/BoxMeter.jsx";
 import Code from "../components/Code.jsx";
 import FavouriteButton from "../components/FavouriteButton.jsx";
@@ -15,18 +15,20 @@ export default function Review() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = () =>
-    api(id ? `/review/${id}` : "/review").then((data) => {
-      setQueue(data);
-      setRevealed(false);
-    });
+  const path = id ? `/review/${id}` : "/review";
+  const load = () => api(path).then(setQueue);
 
   useEffect(() => {
-    setQueue(null);
+    setQueue(peek(path) ?? null); // show the last copy while fetching again
     setNotice("");
     setError("");
     load().catch((err) => setError(err.message));
   }, [id]);
+
+  // Hide the solution again only when a different bug appears.
+  useEffect(() => {
+    setRevealed(false);
+  }, [queue?.bug?.id]);
 
   async function answer(result) {
     setBusy(true);
@@ -39,6 +41,7 @@ export default function Review() {
       setError(err.message);
     }
     // Reload either way, so an already reviewed bug does not stay on screen.
+    setRevealed(false);
     await load().catch((err) => setError(err.message));
     setBusy(false);
   }
